@@ -1,5 +1,7 @@
 # WhatsApp & Calendar AI Agent Orchestrator Starter
 
+[![CI](https://github.com/nazaa-arch/whatsapp-calendar-agent-orchestrator/actions/workflows/ci.yml/badge.svg)](https://github.com/nazaa-arch/whatsapp-calendar-agent-orchestrator/actions/workflows/ci.yml) ![Update](https://img.shields.io/badge/label-update%20%7C%202026--12--19-2ea44f) ![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)
+
 Starter orkestrator AI Agent berbasis **TypeScript/Next.js + Python** dengan **persistent SQLite task queue**, **conversation memory**, dan konektor pluggable untuk **WhatsApp, Email, dan Calendar**.
 
 ## Fitur Utama / Key Features
