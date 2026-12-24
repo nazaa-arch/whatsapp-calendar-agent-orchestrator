@@ -1,4 +1,4 @@
-"""Core AI Agent Orchestrator coordinating SQLite queue, memory, and connectors."""
+"""Core AI Agent Orchestrator coordinating SQLite queue, memory, alert router, and schedules."""
 
 from __future__ import annotations
 
@@ -8,30 +8,51 @@ from .connectors import (
     BaseConnector,
     CalendarConnector,
     EmailConnector,
+    TelegramConnector,
     WhatsAppConnector,
 )
+from .guard import AlertGuard
+from .router import AlertRouter, RoutingPolicy
+from .scheduler import ScheduleOrchestrator
 from .store import SQLiteOrchestratorStore, TaskRecord
 
 
 class AgentOrchestrator:
-    """Orchestrates multi-channel agent actions with persistent state and memory."""
+    """Orchestrates multi-channel agent actions, alert routing, and recurring WIB schedules."""
 
     def __init__(
         self,
         store: Optional[SQLiteOrchestratorStore] = None,
         connectors: Optional[Dict[str, BaseConnector]] = None,
         max_attempts: int = 3,
+        guard: Optional[AlertGuard] = None,
+        policy: Optional[RoutingPolicy] = None,
+        default_timezone: str = "Asia/Jakarta",
     ) -> None:
         self.store = store or SQLiteOrchestratorStore(":memory:")
         self.connectors: Dict[str, BaseConnector] = connectors or {
-            "whatsapp": WhatsAppConnector(),
-            "email": EmailConnector(),
-            "calendar": CalendarConnector(),
+            "whatsapp": WhatsAppConnector(dry_run=True),
+            "telegram": TelegramConnector(dry_run=True),
+            "email": EmailConnector(dry_run=True),
+            "calendar": CalendarConnector(dry_run=True),
         }
         self.max_attempts = max_attempts
+        self.guard = guard or AlertGuard(self.store)
+        self.router = AlertRouter(
+            store=self.store,
+            connectors=self.connectors,
+            guard=self.guard,
+            policy=policy,
+        )
+        self.scheduler = ScheduleOrchestrator(
+            store=self.store,
+            router=self.router,
+            default_timezone=default_timezone,
+        )
 
     def register_connector(self, channel: str, connector: BaseConnector) -> None:
         self.connectors[channel] = connector
+        self.router.register_connector(channel, connector)
 
     def schedule_task(
         self,
